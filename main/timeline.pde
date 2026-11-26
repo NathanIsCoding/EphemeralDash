@@ -13,12 +13,12 @@ import ddf.minim.spi.AudioRecordingStream;
 // A level longer than its song carries on past the song's end: the music loops, so
 // the waveform does too.
 
-final float TL_H = 76;            // bar height, pixels
-final float TL_GAP = 8;           // space kept between the bar and panels above it
-final float TL_LABEL_H = 18;      // the row of text above the waveform
-final float TL_COLUMN = 3;        // pixels per waveform column
-final float TL_BUCKET = 0.05;     // seconds of song per loudness value
-final int TL_READ_FRAMES = 4096;  // sample frames decoded at a time
+final float TL_H = 76; // bar height, pixels
+final float TL_GAP = 8; // space kept between the bar and panels above it
+final float TL_LABEL_H = 18; // the row of text above the waveform
+final float TL_COLUMN = 3; // pixels per waveform column
+final float TL_BUCKET = 0.05; // seconds of song per loudness value
+final int TL_READ_FRAMES = 4096; // sample frames decoded at a time
 
 // The loudness of a track over time. Reading means decoding the whole file, which
 // takes a moment, so it happens once per track on a background thread.
