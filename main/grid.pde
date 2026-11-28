@@ -3,12 +3,11 @@ import java.util.HashSet;
 // The world as a grid of unit cells, used for drawing (in play and in the editor).
 // Collision still uses the merged boxes in Level.objects.
 
-final int BLOCK_PLATFORM = 0;
-final int BLOCK_CUBE = 1;
-final int BLOCK_DOT = 2;
-final int BLOCK_SPIKE = 3;
-final int BLOCK_CANNON = 4;
-final String[] BLOCK_NAMES = { "Platform", "Cube", "Dot", "Spike", "Cannon" };
+final int BLOCK_SOLID = 0;  // a plain block, in its own colour (Cell.col)
+final int BLOCK_DOT = 1;
+final int BLOCK_SPIKE = 2;
+final int BLOCK_CANNON = 3;
+final String[] BLOCK_NAMES = { "Block", "Dot", "Spike", "Cannon" };
 final float DOT_RADIUS = 0.25;
 final float SPIKE_HEIGHT = 0.8;  // world units, tip above the cell floor
 final float SPIKE_INSET = 0.2;   // hitbox is this much smaller than the base on each side
@@ -16,21 +15,62 @@ final float SPIKE_INSET = 0.2;   // hitbox is this much smaller than the base on
 // -x, +z, +x, -z side colours of a spike
 final int[] SPIKE_COLORS = { #8C8C96, #B4B4BE, #D2D2DC, #A0A0AA };
 
-// Platforms and cubes are drawn as box faces from BLOCK_COLORS; dots and spikes are
-// drawn as their own shapes and never hide a neighbour's faces
+// Blocks and cannons are drawn as box faces; dots and spikes are drawn as their
+// own shapes and never hide a neighbour's faces
 boolean isBlock(int type) {
-  return type == BLOCK_PLATFORM || type == BLOCK_CUBE || type == BLOCK_CANNON;
+  return type == BLOCK_SOLID || type == BLOCK_CANNON;
 }
 
 // x faces, z faces, y faces colours per block type
-// (left, front and top in the game's view). Only box types have colours.
+// (left, front and top in the game's view). Plain blocks get theirs from
+// blockShades instead, as each has its own colour.
 final int[][] BLOCK_COLORS = {
-  { #285AAA, #3C78D2, #5A96F0 },  // platform
-  { #AA3C3C, #D25050, #F07878 },  // cube
+  null,                           // block: per cell
   null,                           // dot
   null,                           // spike
   { #32323C, #464655, #5F5F73 },  // cannon
 };
+
+// The colours old level files gave their two kinds of block, and the default for new blocks
+final color PLATFORM_COLOR = #5A96F0, CUBE_COLOR = #F07878;
+
+// Level-file lists of plain blocks and the colour a box in each gets when it names
+// none. "platforms" and "cubes" are the old format, from before blocks had colours;
+// they are still read, and saving writes everything to "blocks".
+final String[] BOX_KEYS = { "blocks", "platforms", "cubes" };
+final color[] BOX_DEFAULT_COLORS = { PLATFORM_COLOR, PLATFORM_COLOR, CUBE_COLOR };
+
+// The old platform and cube palettes (left, front, top), kept exactly
+final int[][] LEGACY_SHADES = {
+  { #285AAA, #3C78D2, #5A96F0 },
+  { #AA3C3C, #D25050, #F07878 },
+};
+
+// Left, front and top face colours of a block whose top is the given colour:
+// the sides are darker, as if lit from above. They drop by a fixed amount per
+// channel, which is about what the old hand-picked palettes do (a plain darken
+// left light colours' sides too pale).
+int[] blockShades(color top) {
+  for (int[] s : LEGACY_SHADES) if ((s[2] & 0xFFFFFF) == (top & 0xFFFFFF)) return s;
+  return new int[] { darken(top, 65), darken(top, 35), top };
+}
+
+color darken(color c, int by) {
+  return color(max(0, ((c >> 16) & 0xFF) - by), max(0, ((c >> 8) & 0xFF) - by), max(0, (c & 0xFF) - by));
+}
+
+// "#RRGGBB", as written in level files
+String hexColor(color c) {
+  return "#" + hex(c, 6);
+}
+
+// Reads "#RRGGBB" (or "RRGGBB"); anything else gives the fallback
+color parseHexColor(String s, color fallback) {
+  if (s == null) return fallback;
+  if (s.startsWith("#")) s = s.substring(1);
+  if (!s.matches("[0-9A-Fa-f]{6}")) return fallback;
+  return 0xFF000000 | unhex(s);
+}
 
 // Names of DIRS, as written in level files
 final String[] DIR_NAMES = { "-x", "+x", "+y", "-y", "+z", "-z" };
@@ -66,6 +106,9 @@ final int[][] CHECKER_COLORS = {
 
 class Cell {
   int x, y, z, type;
+  // plain blocks only: the top face's colour, and the three face shades made from it
+  color col;
+  int[] shades;
   // cannons only: firing direction (index into DIRS) and timing
   int dir = 0;
   float interval = CANNON_INTERVAL, offset = 0;
@@ -75,6 +118,17 @@ class Cell {
     this.y = y;
     this.z = z;
     this.type = type;
+    setColor(PLATFORM_COLOR);
+  }
+
+  void setColor(color c) {
+    col = c;
+    shades = blockShades(c);
+  }
+
+  // Left, front and top face colours (box types only)
+  int[] faceColors() {
+    return type == BLOCK_SOLID ? shades : BLOCK_COLORS[type];
   }
 
   // World-space bounds, in the same form as GameObject.minB/maxB
@@ -135,17 +189,21 @@ class CellGrid {
     return order;
   }
 
-  // Splits each box from a level file into unit cells
-  void addBoxes(JSONArray boxes, int type) {
-    if (boxes == null) return;
-    for (int i = 0; i < boxes.size(); i++) {
-      JSONObject b = boxes.getJSONObject(i);
-      PVector p = readVec(b.getJSONArray("pos"));
-      PVector s = readVec(b.getJSONArray("size"));
-      for (int x = floor(p.x); x < ceil(p.x + s.x); x++)
-        for (int y = floor(p.y); y < ceil(p.y + s.y); y++)
-          for (int z = floor(p.z); z < ceil(p.z + s.z); z++)
-            put(x, y, z, type);
+  // Splits every plain block box in a level file (each of BOX_KEYS) into unit cells
+  void addBlocks(JSONObject json) {
+    for (int k = 0; k < BOX_KEYS.length; k++) {
+      JSONArray boxes = json.getJSONArray(BOX_KEYS[k]);
+      if (boxes == null) continue;
+      for (int i = 0; i < boxes.size(); i++) {
+        JSONObject b = boxes.getJSONObject(i);
+        PVector p = readVec(b.getJSONArray("pos"));
+        PVector s = readVec(b.getJSONArray("size"));
+        color col = parseHexColor(b.getString("color", null), BOX_DEFAULT_COLORS[k]);
+        for (int x = floor(p.x); x < ceil(p.x + s.x); x++)
+          for (int y = floor(p.y); y < ceil(p.y + s.y); y++)
+            for (int z = floor(p.z); z < ceil(p.z + s.z); z++)
+              put(x, y, z, BLOCK_SOLID).setColor(col);
+      }
     }
   }
 
@@ -233,21 +291,17 @@ class CellGrid {
   // Emits the faces of a block cell that face the camera (eye points toward it) and
   // are not covered by a neighbour. Call between beginShape(QUADS) and endShape().
   void cellFaces(Cell c, float alpha, PVector eye) {
-    cellFaces(c.x, c.y, c.z, c.type, c.dir, alpha, eye);
+    cellFaces(c.x, c.y, c.z, c.type, c.dir, c.faceColors(), alpha, eye);
   }
 
-  void cellFaces(int x, int y, int z, int type, float alpha, PVector eye) {
-    cellFaces(x, y, z, type, 0, alpha, eye);
-  }
-
-  // dir only matters for cannons: their body stops CANNON_OUT short of the cell on the
-  // firing side, so the muzzle and lip fit inside the cell, flush with its edge
-  void cellFaces(int x, int y, int z, int type, int dir, float alpha, PVector eye) {
+  // cols: left, front and top face colours. dir only matters for cannons: their body
+  // stops CANNON_OUT short of the cell on the firing side, so the muzzle and lip fit
+  // inside the cell, flush with its edge
+  void cellFaces(int x, int y, int z, int type, int dir, int[] cols, float alpha, PVector eye) {
     if (x == goalX && type != BLOCK_CANNON) {
       checkerFaces(x, y, z, alpha, eye);
       return;
     }
-    int[] cols = BLOCK_COLORS[type];
     int[] f = DIRS[dir];
     int fa = f[0] != 0 ? 0 : f[1] != 0 ? 1 : 2;
     for (int i = 0; i < DIRS.length; i++) {

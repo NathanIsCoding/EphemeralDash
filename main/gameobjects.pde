@@ -50,15 +50,6 @@ class Platform extends GameObject {
   }
 }
 
-class Cube extends Platform {
-  Cube(PVector pos, PVector size) {
-    super(pos, size);
-    left  = color(170, 60, 60);
-    front = color(210, 80, 80);
-    top   = color(240, 120, 120);
-  }
-}
-
 class Dot extends GameObject {
   float radius;
   PVector center;  // pos is the grid cell corner (like cubes), the dot sits in the middle

@@ -1,7 +1,7 @@
 import java.util.HashSet;
 
 // Level creator. The level is edited as a grid of unit cells; on save, cells of the
-// same block type are merged into as few boxes as possible (greedy meshing) and written
+// same block type and colour are merged into as few boxes as possible (greedy meshing) and written
 // in the normal level format.
 //
 // The editor draws the level in 3D with a free orbiting camera. Picking casts a ray
@@ -18,12 +18,14 @@ final float MAX_PITCH = radians(89);  // stop just short of straight up or down
 final float TB_X = 12, TB_Y = 12;
 final float TB_BUTTON = 40, TB_GAP = 6, TB_SEP = 18, TB_PAD = 6;
 // "|" is a separator between groups
-final String[] TOOLS = { "build", "select", "fill", "|", "platform", "cube", "dot", "spike", "cannon", "|", "spawn", "goal", "|", "play", "playhere", "music", "view", "resetview", "resetzoom", "resetpos", "save", "help", "exit" };
+final String[] TOOLS = { "build", "select", "fill", "|", "block", "dot", "spike", "cannon", "|", "spawn", "goal", "|", "play", "playhere", "music", "view", "resetview", "resetzoom", "resetpos", "save", "help", "exit" };
 final String[] HELP_LINES = {
   "Build [B]: click a block, then a handle to add",
   "Select [V]: drag between blocks to box-select, Shift adds",
   "Fill [F]: drag across a block face to place a line or plane",
   "Spawn [P] / Goal [G]: click a block to place it on top",
+  "1-4: brushes. Click the block brush again for its colour wheel",
+  "  (with Select, a new colour also recolours the selected blocks)",
   "T: turn the selected cannon(s) a quarter turn",
   "Select cannon(s) to set their timing in the bottom-left panel",
   "Right click / Delete: remove (the whole selection if any)",
@@ -36,7 +38,7 @@ final String[] HELP_LINES = {
 };
 
 // Toolbar icon images in data/icons/ (Material Symbols, 24px), keyed by icon name.
-// The brush icons stay procedural so they always match BLOCK_COLORS.
+// The brush icons stay procedural so they always match the blocks' colours.
 final String ICON_SIZE = "24dp_E3E3E3_FILL0_wght400_GRAD0_opsz24";
 final String[][] ICON_FILES = {
   { "build",     "add" },
@@ -76,7 +78,7 @@ class Editor {
 
   CellGrid grid = new CellGrid();
   Cell selected;  // build tool: the cell whose handles are shown
-  int brush = BLOCK_PLATFORM;
+  int brush = BLOCK_SOLID;
   int tool = TOOL_BUILD;
 
   // Multi-cell selection (select tool, and what the last fill placed)
@@ -106,6 +108,8 @@ class Editor {
   boolean panLeft, panRight, panUp, panDown, rotLeft, rotRight, viewKeyDown, spaceDown;
 
   CannonPanel cannonPanel = new CannonPanel();
+  ColorPanel colorPanel = new ColorPanel();  // holds the block brush's colour
+  boolean showColor = false;
   String savedText;            // serialize() output as of the last save (or when opened), for isDirty()
   boolean confirmExit = false; // the unsaved-changes dialog is open
   String message = "";
@@ -144,8 +148,7 @@ class Editor {
     track = json.getString("music", null);
     spawn = readVec(json.getJSONArray("spawn"));
     goal = readVec(json.getJSONArray("goal"));
-    grid.addBoxes(json.getJSONArray("platforms"), BLOCK_PLATFORM);
-    grid.addBoxes(json.getJSONArray("cubes"), BLOCK_CUBE);
+    grid.addBlocks(json);
     grid.addDots(json.getJSONArray("dots"));
     grid.addSpikes(json.getJSONArray("spikes"));
     grid.addCannons(json.getJSONArray("cannons"));
@@ -160,7 +163,7 @@ class Editor {
     goal = new PVector(9.5, 0, 1.5);
     for (int x = -2; x < 10; x++)
       for (int z = 0; z < 3; z++)
-        grid.put(x, -1, z, BLOCK_PLATFORM);
+        grid.put(x, -1, z, BLOCK_SOLID);
     flash("New level: " + file);
   }
 
@@ -218,8 +221,7 @@ class Editor {
     if (track != null) out.add("  \"music\": " + compactJSON(track) + ",");  // left out when there is none
     out.add("  \"spawn\": " + compactJSON(vecJSON(spawn)) + ",");
     out.add("  \"goal\": " + compactJSON(vecJSON(goal)) + ",");
-    addJSONList(out, "platforms", mergeBoxes(BLOCK_PLATFORM), true);
-    addJSONList(out, "cubes", mergeBoxes(BLOCK_CUBE), true);
+    addJSONList(out, "blocks", mergeBlocks(), true);
     addJSONList(out, "dots", ds, true);
     addJSONList(out, "spikes", ss, true);
     addJSONList(out, "cannons", ns, false);
@@ -239,6 +241,7 @@ class Editor {
   void escape() {
     if (cancelTyping()) return;
     if (confirmExit) confirmExit = false;
+    else if (showColor) showColor = false;
     else if (showMusic) showMusic = false;
     else requestExit();
   }
@@ -329,19 +332,19 @@ class Editor {
     return list;
   }
 
-  // Greedy meshing: grow each box along x, then z, then y while every cell it would
-  // cover is the same type and not already in another box
-  JSONArray mergeBoxes(int type) {
+  // Greedy meshing of the plain blocks: grow each box along x, then z, then y while
+  // every cell it would cover is a block of the same colour and not already in another box
+  JSONArray mergeBlocks() {
     JSONArray out = new JSONArray();
     HashSet<String> used = new HashSet<String>();
 
     for (Cell c : sortedCells()) {
-      if (c.type != type || used.contains(grid.keyOf(c.x, c.y, c.z))) continue;
+      if (c.type != BLOCK_SOLID || used.contains(grid.keyOf(c.x, c.y, c.z))) continue;
 
       int w = 1, d = 1, h = 1;
-      while (boxFree(c.x + w, c.y, c.z, 1, 1, 1, type, used)) w++;
-      while (boxFree(c.x, c.y, c.z + d, w, 1, 1, type, used)) d++;
-      while (boxFree(c.x, c.y + h, c.z, w, 1, d, type, used)) h++;
+      while (boxFree(c.x + w, c.y, c.z, 1, 1, 1, c.col, used)) w++;
+      while (boxFree(c.x, c.y, c.z + d, w, 1, 1, c.col, used)) d++;
+      while (boxFree(c.x, c.y + h, c.z, w, 1, d, c.col, used)) h++;
 
       for (int x = 0; x < w; x++)
         for (int y = 0; y < h; y++)
@@ -351,18 +354,19 @@ class Editor {
       JSONObject b = new JSONObject();
       b.setJSONArray("pos", intsJSON(c.x, c.y, c.z));
       b.setJSONArray("size", intsJSON(w, h, d));
+      b.setString("color", hexColor(c.col));
       out.append(b);
     }
     return out;
   }
 
-  // true if every cell in the w*h*d block starting at (x, y, z) is the given type and unused
-  boolean boxFree(int x0, int y0, int z0, int w, int h, int d, int type, HashSet<String> used) {
+  // true if every cell in the w*h*d box starting at (x, y, z) is a block of colour col, and unused
+  boolean boxFree(int x0, int y0, int z0, int w, int h, int d, color col, HashSet<String> used) {
     for (int x = x0; x < x0 + w; x++)
       for (int y = y0; y < y0 + h; y++)
         for (int z = z0; z < z0 + d; z++) {
           Cell c = grid.get(x, y, z);
-          if (c == null || c.type != type || used.contains(grid.keyOf(x, y, z))) return false;
+          if (c == null || c.type != BLOCK_SOLID || c.col != col || used.contains(grid.keyOf(x, y, z))) return false;
         }
     return true;
   }
@@ -479,7 +483,44 @@ class Editor {
   // build tool, since those tools can't place blocks
   void setBrush(int b) {
     brush = b;
+    if (b != BLOCK_SOLID) showColor = false;  // the wheel is only for blocks
     if (tool == TOOL_SPAWN || tool == TOOL_GOAL) setTool(TOOL_BUILD);
+  }
+
+  // Puts a cell of the brush at (x, y, z); a block gets the brush colour
+  Cell place(int x, int y, int z) {
+    Cell c = grid.put(x, y, z, brush);
+    if (brush == BLOCK_SOLID) c.setColor(colorPanel.current());
+    return c;
+  }
+
+  // The block button: picks the block brush and opens its colour wheel, or, when
+  // it is the brush already, opens or closes the wheel
+  void blockButton() {
+    if (brush == BLOCK_SOLID) showColor = !showColor;
+    else {
+      setBrush(BLOCK_SOLID);
+      showColor = true;
+    }
+  }
+
+  // The colour wheel moved. With the select tool the selected blocks take the new colour too.
+  void colorChanged() {
+    if (tool != TOOL_SELECT) return;
+    int n = 0;
+    for (Cell c : selection) {
+      if (c.type != BLOCK_SOLID) continue;
+      c.setColor(colorPanel.current());
+      n++;
+    }
+    if (n > 0) flash("Recoloured " + n);
+  }
+
+  // Positions the colour wheel under the block button
+  void placeColorPanel() {
+    float[] xs = toolXs();
+    for (int i = 0; i < TOOLS.length; i++) if (TOOLS[i].equals("block")) colorPanel.x = xs[i];
+    colorPanel.y = TB_Y + toolbarHeight() + 8;
   }
 
   // select tool
@@ -679,7 +720,7 @@ class Editor {
   void finishFill() {
     filling = false;
     selection.clear();
-    for (int[] p : fillCells()) selection.add(grid.put(p[0], p[1], p[2], brush));
+    for (int[] p : fillCells()) selection.add(place(p[0], p[1], p[2]));
     flash("Placed " + selection.size());
   }
 
@@ -998,7 +1039,8 @@ class Editor {
       noLights();
       noStroke();
       beginShape(QUADS);
-      grid.cellFaces(px, py, pz, brush, 110, eye);
+      int[] cols = brush == BLOCK_SOLID ? blockShades(colorPanel.current()) : BLOCK_COLORS[brush];
+      grid.cellFaces(px, py, pz, brush, 0, cols, 110, eye);
       endShape();
     }
   }
@@ -1104,6 +1146,10 @@ class Editor {
     if (inRect(mx, my, TB_X, TB_Y, toolbarWidth(), toolbarHeight())) return true;
     if (timeline.over(mx, my)) return true;
     if (cannonPanel.over(mx, my) && !targetCannons().isEmpty()) return true;
+    if (showColor) {
+      placeColorPanel();
+      if (colorPanel.over(mx, my)) return true;
+    }
     if (showMusic) {
       placeMusicPanel();
       if (musicPanel.over(mx, my)) return true;
@@ -1125,8 +1171,7 @@ class Editor {
     else if (id.equals("fill")) setTool(TOOL_FILL);
     else if (id.equals("spawn")) setTool(TOOL_SPAWN);
     else if (id.equals("goal")) setTool(TOOL_GOAL);
-    else if (id.equals("platform")) setBrush(BLOCK_PLATFORM);
-    else if (id.equals("cube")) setBrush(BLOCK_CUBE);
+    else if (id.equals("block")) blockButton();
     else if (id.equals("dot")) setBrush(BLOCK_DOT);
     else if (id.equals("spike")) setBrush(BLOCK_SPIKE);
     else if (id.equals("cannon")) setBrush(BLOCK_CANNON);
@@ -1151,8 +1196,7 @@ class Editor {
     if (id.equals("fill")) return tool == TOOL_FILL;
     if (id.equals("spawn")) return tool == TOOL_SPAWN;
     if (id.equals("goal")) return tool == TOOL_GOAL;
-    if (id.equals("platform")) return brush == BLOCK_PLATFORM;
-    if (id.equals("cube")) return brush == BLOCK_CUBE;
+    if (id.equals("block")) return brush == BLOCK_SOLID;
     if (id.equals("dot")) return brush == BLOCK_DOT;
     if (id.equals("spike")) return brush == BLOCK_SPIKE;
     if (id.equals("cannon")) return brush == BLOCK_CANNON;
@@ -1167,11 +1211,10 @@ class Editor {
     if (id.equals("fill")) return "Fill: drag a line or plane from a face  [F]";
     if (id.equals("spawn")) return "Place spawn on a block  [P]";
     if (id.equals("goal")) return "Place goal on a block  [G]";
-    if (id.equals("platform")) return "Platform brush  [1]";
-    if (id.equals("cube")) return "Cube brush  [2]";
-    if (id.equals("dot")) return "Dot brush  [3]";
-    if (id.equals("spike")) return "Spike brush  [4]";
-    if (id.equals("cannon")) return "Cannon brush  [5]  (T turns it)";
+    if (id.equals("block")) return "Block brush  [1]  (" + (brush == BLOCK_SOLID && showColor ? "click to close the colour wheel)" : "click again for its colour)");
+    if (id.equals("dot")) return "Dot brush  [2]";
+    if (id.equals("spike")) return "Spike brush  [3]";
+    if (id.equals("cannon")) return "Cannon brush  [4]  (T turns it)";
     if (id.equals("view")) return (isIso ? "Switch to side view" : "Switch to iso view") + "  [R]";
     if (id.equals("resetview")) return "Reset the camera angle  [C]";
     if (id.equals("resetzoom")) return "Reset the zoom  [Z]";
@@ -1223,6 +1266,10 @@ class Editor {
     else cannonPanel.cancel();  // the cannons it was editing are no longer targeted
 
     if (showHelp) drawHelp();
+    if (showColor) {
+      placeColorPanel();
+      colorPanel.display();
+    }
     if (showMusic) {
       placeMusicPanel();
       musicPanel.display(track, music.playing());
@@ -1273,10 +1320,8 @@ class Editor {
       stroke(id.equals("spawn") ? SPAWN_COLOR : GOAL_COLOR);
       strokeWeight(3);
       circle(cx, cy, 18);
-    } else if (id.equals("platform")) {
-      drawCubeIcon(cx, cy, 12, BLOCK_COLORS[BLOCK_PLATFORM]);
-    } else if (id.equals("cube")) {
-      drawCubeIcon(cx, cy, 12, BLOCK_COLORS[BLOCK_CUBE]);
+    } else if (id.equals("block")) {
+      drawCubeIcon(cx, cy, 12, blockShades(colorPanel.current()));  // in the brush colour
     } else if (id.equals("dot")) {
       noStroke();
       fill(255, 200, 60);
@@ -1361,6 +1406,14 @@ class Editor {
     // clicking anywhere else finishes typing, before the click can change the selection
     cannonPanel.commit(cannons);
 
+    if (showColor) {
+      placeColorPanel();
+      if (colorPanel.over(mouseX, mouseY)) {
+        if (mouseButton == LEFT && colorPanel.mousePressed()) colorChanged();
+        return;
+      }
+    }
+
     if (showMusic) {
       placeMusicPanel();
       if (musicPanel.over(mouseX, mouseY)) {
@@ -1410,13 +1463,13 @@ class Editor {
       int h = handleAt(mouseX, mouseY);
       if (h >= 0) {
         int[] d = DIRS[h];
-        selected = grid.put(selected.x + d[0], selected.y + d[1], selected.z + d[2], brush);
+        selected = place(selected.x + d[0], selected.y + d[1], selected.z + d[2]);
         if (brush == BLOCK_CANNON && d[1] == 0) selected.dir = h;  // a cannon faces the way it was built out
         return;
       }
       if (grid.isEmpty()) {
         // nothing to build from yet: start under the spawn point
-        selected = grid.put(floor(spawn.x), floor(spawn.y) - 1, floor(spawn.z), brush);
+        selected = place(floor(spawn.x), floor(spawn.y) - 1, floor(spawn.z));
         return;
       }
       selected = cellAt(mouseX, mouseY);
@@ -1427,6 +1480,10 @@ class Editor {
     if (confirmExit) return;
     if (cannonPanel.dragging >= 0) {
       cannonPanel.mouseDragged(targetCannons());
+      return;
+    }
+    if (colorPanel.dragging != CW_NONE) {
+      if (colorPanel.mouseDragged()) colorChanged();
       return;
     }
     if (timeline.scrubbing) {
@@ -1452,6 +1509,10 @@ class Editor {
   void mouseReleased() {
     if (cannonPanel.dragging >= 0 && mouseButton == LEFT) {
       cannonPanel.dragging = -1;
+      return;
+    }
+    if (colorPanel.dragging != CW_NONE && mouseButton == LEFT) {
+      colorPanel.mouseReleased();
       return;
     }
     if (timeline.scrubbing && mouseButton == LEFT) {
@@ -1500,11 +1561,10 @@ class Editor {
     if (k == 'p') setTool(TOOL_SPAWN);
     if (k == 'g') setTool(TOOL_GOAL);
 
-    if (key == '1') setBrush(BLOCK_PLATFORM);
-    if (key == '2') setBrush(BLOCK_CUBE);
-    if (key == '3') setBrush(BLOCK_DOT);
-    if (key == '4') setBrush(BLOCK_SPIKE);
-    if (key == '5') setBrush(BLOCK_CANNON);
+    if (key == '1') setBrush(BLOCK_SOLID);
+    if (key == '2') setBrush(BLOCK_DOT);
+    if (key == '3') setBrush(BLOCK_SPIKE);
+    if (key == '4') setBrush(BLOCK_CANNON);
     if (k == 't') turnCannons();
 
     if ((key == 'r' || key == 'R') && !viewKeyDown) {

@@ -23,19 +23,12 @@ class Level {
     goal = readVec(json.getJSONArray("goal"));
     grid.goalX = floor(goal.x);  // the goal line's blocks are drawn checkered
 
-    JSONArray ps = json.getJSONArray("platforms");
-    if (ps != null) {
-      for (int i = 0; i < ps.size(); i++) {
-        JSONObject p = ps.getJSONObject(i);
-        objects.add(new Platform(readVec(p.getJSONArray("pos")), readVec(p.getJSONArray("size"))));
-      }
-    }
-
-    JSONArray cs = json.getJSONArray("cubes");
-    if (cs != null) {
-      for (int i = 0; i < cs.size(); i++) {
-        JSONObject c = cs.getJSONObject(i);
-        objects.add(new Cube(readVec(c.getJSONArray("pos")), readVec(c.getJSONArray("size"))));
+    for (String k : BOX_KEYS) {
+      JSONArray bs = json.getJSONArray(k);
+      if (bs == null) continue;
+      for (int i = 0; i < bs.size(); i++) {
+        JSONObject b = bs.getJSONObject(i);
+        objects.add(new Platform(readVec(b.getJSONArray("pos")), readVec(b.getJSONArray("size"))));
       }
     }
 
@@ -68,8 +61,7 @@ class Level {
     for (GameObject o : objects) lowest = min(lowest, o.minB().y);
     killY = lowest - KILL_DEPTH;
 
-    grid.addBoxes(ps, BLOCK_PLATFORM);
-    grid.addBoxes(cs, BLOCK_CUBE);
+    grid.addBlocks(json);
     grid.addDots(ds);
     grid.addSpikes(ss);
     grid.addCannons(ns);
