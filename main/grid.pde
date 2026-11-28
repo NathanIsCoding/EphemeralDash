@@ -40,18 +40,11 @@ final color PLATFORM_COLOR = #5A96F0, CUBE_COLOR = #F07878;
 final String[] BOX_KEYS = { "blocks", "platforms", "cubes" };
 final color[] BOX_DEFAULT_COLORS = { PLATFORM_COLOR, PLATFORM_COLOR, CUBE_COLOR };
 
-// The old platform and cube palettes (left, front, top), kept exactly
-final int[][] LEGACY_SHADES = {
-  { #285AAA, #3C78D2, #5A96F0 },
-  { #AA3C3C, #D25050, #F07878 },
-};
-
 // Left, front and top face colours of a block whose top is the given colour:
 // the sides are darker, as if lit from above. They drop by a fixed amount per
-// channel, which is about what the old hand-picked palettes do (a plain darken
-// left light colours' sides too pale).
+// channel, which is about what the old hand-picked platform and cube palettes did
+// (a plain darken left light colours' sides too pale).
 int[] blockShades(color top) {
-  for (int[] s : LEGACY_SHADES) if ((s[2] & 0xFFFFFF) == (top & 0xFFFFFF)) return s;
   return new int[] { darken(top, 65), darken(top, 35), top };
 }
 
