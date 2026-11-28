@@ -51,6 +51,8 @@ final String[][] ICON_FILES = {
   { "help",      "help" },
   { "music",     "music_note_add" },
   { "play",      "play_circle" },
+  { "pause",     "pause_circle" },
+  { "follow",    "keyboard_double_arrow_right" },  // the timeline's follow toggle
   { "playhere",  "flag_circle" },
   { "stop",      "stop_circle" },  // the play-test's Stop button
   { "exit",      "logout" },

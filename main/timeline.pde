@@ -286,8 +286,8 @@ class Timeline {
   // drawing
 
   // A toggle, lit like an active toolbar tool while on. Its icon is a ">>" (onward,
-  // with the song), drawn here as there is no image for it.
-  void drawFollowButton() {
+  // with the song).
+  void drawFollowButton(Editor e) {
     float bx = followX(), by = playY(), cx = bx + TB_BUTTON / 2, cy = by + TB_BUTTON / 2;
     boolean on = timelineFollow, hover = overFollow(mouseX, mouseY);
     noStroke();
@@ -299,26 +299,7 @@ class Timeline {
       strokeWeight(2);
       rect(bx, by, TB_BUTTON, TB_BUTTON, 6);
     }
-    noFill();
-    stroke(#E3E3E3);  // the icon images' colour
-    strokeWeight(2);
-    for (float dx = -5; dx <= 3; dx += 8) {
-      beginShape();
-      vertex(cx + dx - 3, cy - 6);
-      vertex(cx + dx + 3, cy);
-      vertex(cx + dx - 3, cy + 6);
-      endShape();
-    }
-  }
-
-  // Two bars, in a ring like the play_circle icon it stands in for (there is no pause image)
-  void drawPauseIcon(float cx, float cy) {
-    noFill();
-    stroke(#E3E3E3);
-    strokeWeight(2);
-    circle(cx, cy, 20);
-    line(cx - 3, cy - 4, cx - 3, cy + 4);
-    line(cx + 3, cy - 4, cx + 3, cy + 4);
+    e.drawIcon("follow", cx, cy);
   }
 
   void display(Editor e) {
@@ -342,14 +323,13 @@ class Timeline {
       strokeWeight(2);
       rect(playX(), playY(), TB_BUTTON, TB_BUTTON, 6);
     }
-    if (playing) drawPauseIcon(playX() + TB_BUTTON / 2, playY() + TB_BUTTON / 2);
-    else e.drawIcon("play", playX() + TB_BUTTON / 2, playY() + TB_BUTTON / 2);
+    e.drawIcon(playing ? "pause" : "play", playX() + TB_BUTTON / 2, playY() + TB_BUTTON / 2);
     if (!hasTrack) {  // greyed out
       noStroke();
       fill(0, 150);
       rect(playX(), playY(), TB_BUTTON, TB_BUTTON, 6);
     }
-    drawFollowButton();
+    drawFollowButton(e);
     // tooltips, above the bar as it sits at the bottom of the screen
     if (overPlay(mouseX, mouseY)) {
       String tip = !hasTrack ? "No music to preview"
