@@ -293,15 +293,15 @@ class MusicPanel {
 
   void display(String current, boolean previewing) {
     noStroke();
-    fill(0, 210);
+    fill(UI_PANEL, 235);
     rect(x, y, MP_W, h(), 8);
 
     textAlign(LEFT, CENTER);
     textSize(14);
-    fill(255);
+    fill(UI_TEXT);
     text("Level music", x + MP_PAD + 4, y + MP_PAD + 10);
     if (tracks.length == 0) {
-      fill(150);
+      fill(UI_MUTED);
       textSize(12);
       textAlign(RIGHT, CENTER);
       text("no tracks yet", x + MP_W - MP_PAD - 4, y + MP_PAD + 10);
@@ -316,10 +316,10 @@ class MusicPanel {
       boolean on = t == null ? current == null : t.equals(current);
       float ry = rowY(s);
       if (on || row == hover) {
-        fill(on ? color(255, 200, 60, 60) : color(255, 25));
+        fill(on ? color(UI_ACCENT, 60) : color(255, 25));
         rect(x + 4, ry, MP_W - 8, MP_ROW, 4);
       }
-      fill(on ? color(255, 200, 60) : t == null ? color(160) : color(230));
+      fill(on ? UI_ACCENT : t == null ? UI_MUTED : UI_TEXT);
       String label = t == null ? "None" : t;
       // keep long names inside the panel, clear of the scroll hints and the delete x
       while (textWidth(label) > MP_W - 70 && label.length() > 4) label = label.substring(0, label.length() - 4) + "...";
@@ -330,16 +330,16 @@ class MusicPanel {
       if (t != null && (row == hover || pending)) {
         float[] r = deleteRect(s);
         boolean overX = mouseX >= r[0] && mouseX < r[0] + r[2] && mouseY >= r[1] && mouseY < r[1] + r[3];
-        fill(pending ? color(220, 60, 60, overX ? 230 : 170) : overX ? color(220, 60, 60, 120) : color(255, 20));
+        fill(pending ? color(UI_DANGER, overX ? 230 : 170) : overX ? color(UI_DANGER, 120) : color(255, 20));
         rect(r[0], r[1], r[2], r[3], 4);
-        fill(pending || overX ? color(255) : color(200));
+        fill(pending || overX ? UI_TEXT : UI_MUTED);
         textAlign(CENTER, CENTER);
         text(pending ? "?" : "x", r[0] + r[2] / 2, r[1] + r[3] / 2 - 1);
         textAlign(LEFT, CENTER);
       }
     }
     // scroll hints when the list is longer than the panel (left of the delete x)
-    fill(150);
+    fill(UI_MUTED);
     textAlign(RIGHT, CENTER);
     float hintX = x + MP_W - 4 - DEL_W - 8;
     if (scroll > 0) text("^", hintX, rowY(0) + MP_ROW / 2);
@@ -350,12 +350,12 @@ class MusicPanel {
     for (int i = 0; i < 2; i++) {
       float[] r = buttonRect(i);
       boolean disabled = i == 1 && current == null;
-      fill(disabled ? color(255, 8) : i == hb ? color(255, 200, 60, 70) : color(255, 20));
-      stroke(disabled ? color(255, 30) : i == hb ? color(255, 200, 60) : color(255, 70));
+      fill(disabled ? color(255, 8) : i == hb ? color(UI_ACCENT, 70) : color(255, 20));
+      stroke(disabled ? color(255, 30) : i == hb ? UI_ACCENT : color(255, 70));
       strokeWeight(1);
       rect(r[0], r[1], r[2], r[3], 5);
       noStroke();
-      fill(disabled ? color(110) : color(255));
+      fill(disabled ? color(110) : UI_TEXT);
       textAlign(CENTER, CENTER);
       text(labels[i], r[0] + r[2] / 2, r[1] + r[3] / 2 - 1);
     }

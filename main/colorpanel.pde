@@ -138,18 +138,18 @@ class ColorPanel {
     color cur = current();
 
     noStroke();
-    fill(0, 190);
+    fill(UI_PANEL, 230);
     rect(x, y, CW_W, h(), 8);
 
     // title, and the colour as hex beside a sample of it
     textAlign(LEFT, CENTER);
     textSize(14);
-    fill(255);
+    fill(UI_TEXT);
     float ty = y + CW_PAD + CW_TITLE_H / 2 - 2;
     text("Block colour", x + CW_PAD, ty);
     textSize(12);
     textAlign(RIGHT, CENTER);
-    fill(190);
+    fill(UI_MUTED);
     text(hexColor(cur), x + CW_W - CW_PAD - 20, ty);
     fill(cur);
     stroke(255, 120);
@@ -186,7 +186,7 @@ class ColorPanel {
     boolean hot = dragging == CW_BAR || (dragging == CW_NONE && overBar(mouseX, mouseY));
     float kx = barX() + bri * barW(), ky = barY() + CW_BAR_H / 2;
     fill(cur);
-    stroke(hot ? color(255, 220, 120) : color(255));
+    stroke(hot ? UI_ACCENT_HOT : UI_TEXT);
     strokeWeight(2);
     circle(kx, ky, hot ? 18 : 15);
 
@@ -195,7 +195,7 @@ class ColorPanel {
     for (int i = 0; i < CW_SWATCHES.length; i++) {
       boolean same = (CW_SWATCHES[i] & 0xFFFFFF) == (cur & 0xFFFFFF);
       fill(CW_SWATCHES[i]);
-      stroke(same ? color(255, 200, 60) : i == hover ? color(255) : color(255, 60));
+      stroke(same ? UI_ACCENT : i == hover ? UI_TEXT : color(255, 60));
       strokeWeight(same ? 2 : 1);
       rect(swatchX(i), swatchY(), CW_SWATCH, CW_SWATCH, 4);
     }

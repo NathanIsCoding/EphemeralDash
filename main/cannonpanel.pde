@@ -140,12 +140,12 @@ class CannonPanel {
 
   void display(ArrayList<Cell> cs) {
     noStroke();
-    fill(0, 190);
+    fill(UI_PANEL, 230);
     rect(x(), y(), CP_W, h(), 8);
 
     textAlign(LEFT, CENTER);
     textSize(14);
-    fill(255);
+    fill(UI_TEXT);
     text(cs.size() == 1 ? "Cannon timing" : "Cannon timing (" + cs.size() + " cannons)",
          x() + CP_PAD, y() + CP_PAD + CP_TITLE_H / 2 - 2);
 
@@ -155,7 +155,7 @@ class CannonPanel {
       float my = rowMid(r);
       boolean hot = dragging == r || (dragging < 0 && overSlider(r, mouseX, mouseY));
 
-      fill(200);
+      fill(UI_MUTED);
       text(CP_LABELS[r], x() + CP_PAD, my);
 
       // track, with the part up to the value filled in
@@ -164,16 +164,16 @@ class CannonPanel {
       strokeWeight(4);
       stroke(255, 50);
       line(sliderX(), my, sliderX() + CP_SLIDER_W, my);
-      stroke(255, 200, 60);
+      stroke(UI_ACCENT);
       line(sliderX(), my, kx, my);
       noStroke();
-      fill(hot ? color(255, 220, 120) : color(255, 200, 60));
+      fill(hot ? UI_ACCENT_HOT : UI_ACCENT);
       circle(kx, my, hot ? 16 : 13);
 
       // text box
       boolean typing = editing == r;
       fill(typing ? color(255, 30) : color(255, 12));
-      stroke(typing ? color(255, 200, 60) : overBox(r, mouseX, mouseY) ? color(200) : color(255, 60));
+      stroke(typing ? UI_ACCENT : overBox(r, mouseX, mouseY) ? UI_MUTED : color(255, 60));
       strokeWeight(typing ? 2 : 1);
       rect(boxX(), my - CP_BOX_H / 2, CP_BOX_W, CP_BOX_H, 4);
 
@@ -181,9 +181,9 @@ class CannonPanel {
       String shown;
       if (typing) shown = typed + (millis() / 500 % 2 == 0 ? "|" : "");
       else shown = mixed(r, cs) ? "mixed" : fmt(value(r, first));
-      fill(typing || !mixed(r, cs) ? color(255) : color(150));
+      fill(typing || !mixed(r, cs) ? UI_TEXT : UI_MUTED);
       text(shown, boxX() + 7, my - 1);
-      fill(170);
+      fill(UI_MUTED);
       text("s", boxX() + CP_BOX_W + 6, my - 1);
     }
   }

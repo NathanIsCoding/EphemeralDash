@@ -291,11 +291,11 @@ class Timeline {
     float bx = followX(), by = playY(), cx = bx + TB_BUTTON / 2, cy = by + TB_BUTTON / 2;
     boolean on = timelineFollow, hover = overFollow(mouseX, mouseY);
     noStroke();
-    fill(on ? color(255, 200, 60, 70) : hover ? color(255, 40) : color(255, 12));
+    fill(on ? color(UI_ACCENT, 70) : hover ? color(255, 40) : color(255, 12));
     rect(bx, by, TB_BUTTON, TB_BUTTON, 6);
     if (on) {
       noFill();
-      stroke(255, 200, 60);
+      stroke(UI_ACCENT);
       strokeWeight(2);
       rect(bx, by, TB_BUTTON, TB_BUTTON, 6);
     }
@@ -304,7 +304,7 @@ class Timeline {
 
   void display(Editor e) {
     noStroke();
-    fill(0, 160);
+    fill(UI_PANEL, 215);
     rect(x(), y(), w(), TL_H, 8);
 
     boolean hasTrack = e.track != null;
@@ -315,11 +315,11 @@ class Timeline {
     // play / stop, styled like the toolbar's buttons
     noStroke();
     boolean hover = hasTrack && overPlay(mouseX, mouseY);
-    fill(playing ? color(255, 200, 60, 70) : hover ? color(255, 40) : color(255, 12));
+    fill(playing ? color(UI_ACCENT, 70) : hover ? color(255, 40) : color(255, 12));
     rect(playX(), playY(), TB_BUTTON, TB_BUTTON, 6);
     if (playing) {
       noFill();
-      stroke(255, 200, 60);
+      stroke(UI_ACCENT);
       strokeWeight(2);
       rect(playX(), playY(), TB_BUTTON, TB_BUTTON, 6);
     }
@@ -343,7 +343,7 @@ class Timeline {
 
     textSize(12);
     textAlign(CENTER, CENTER);
-    fill(150);
+    fill(UI_MUTED);
     if (!hasTrack) {
       text("No music: choose a track with the music button to see it here", wmid, (y() + y() + TL_H) / 2);
       return;
@@ -364,13 +364,13 @@ class Timeline {
     // labels: the track and level length on the left, the time on the right
     float ly = y() + TB_PAD + TL_LABEL_H / 2 - 2;
     textAlign(LEFT, CENTER);
-    fill(220);
+    fill(UI_TEXT);
     String name = e.track.replaceAll("[.][^.]+$", "");
     text(name, wx, ly);
-    fill(150);
+    fill(UI_MUTED);
     text("   level " + clockTime(goalT) + (goalT > s.seconds ? " (longer than the song, which loops)" : ""), wx + textWidth(name), ly);
     textAlign(RIGHT, CENTER);
-    fill(playing ? color(255, 200, 60) : color(220));
+    fill(playing ? UI_ACCENT : UI_TEXT);
     text(clockTime(playing ? playhead() : max(0, e.centreTime())) + " / " + clockTime(s.seconds), wx + ww, ly);
 
     // the waveform: a bar per column, up and down from the middle, coloured by loudness
@@ -426,7 +426,7 @@ class Timeline {
       float p = playhead();
       // a level longer than the song plays it again; the playhead stays within the song
       float px = timeX(p, dur);
-      stroke(255, 200, 60);
+      stroke(UI_ACCENT);
       strokeWeight(2);
       line(px, top - 4, px, bot + 4);
     }

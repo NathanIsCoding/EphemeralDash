@@ -9,6 +9,7 @@ final int BLOCK_SPIKE = 2;
 final int BLOCK_CANNON = 3;
 final String[] BLOCK_NAMES = { "Block", "Dot", "Spike", "Cannon" };
 final float DOT_RADIUS = 0.25;
+final color DOT_COLOR = #FFC83C;
 final float SPIKE_HEIGHT = 0.8;  // world units, tip above the cell floor
 final float SPIKE_INSET = 0.2;   // hitbox is this much smaller than the base on each side
 

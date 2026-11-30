@@ -76,7 +76,7 @@ class Dot extends GameObject {
   }
 
   void display() {
-    drawBall(center, radius, color(255, 200, 60));
+    drawBall(center, radius, DOT_COLOR);
   }
 }
 

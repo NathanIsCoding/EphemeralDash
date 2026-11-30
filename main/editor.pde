@@ -278,30 +278,30 @@ class Editor {
 
     float w = 440, h = 140;
     float x = (width - w) / 2, y = height / 2 - 80;
-    fill(30, 240);
+    fill(UI_PANEL, 250);
     stroke(255, 60);
     strokeWeight(1);
     rect(x, y, w, h, 10);
 
     textAlign(CENTER, CENTER);
     noStroke();
-    fill(255);
+    fill(UI_TEXT);
     textSize(20);
     text("Unsaved changes", width / 2, y + 30);
     textSize(14);
-    fill(190);
+    fill(UI_MUTED);
     text("Save " + file + " before leaving?", width / 2, y + 60);
 
     int hover = exitButtonAt(mouseX, mouseY);
     for (int i = 0; i < EXIT_CHOICES.length; i++) {
       float[] r = exitButtonRect(i);
       boolean primary = i == 0;  // highlighted as the usual choice
-      fill(i == hover ? color(255, 200, 60, 90) : primary ? color(255, 200, 60, 40) : color(255, 20));
-      stroke(primary || i == hover ? color(255, 200, 60) : color(255, 70));
+      fill(i == hover ? color(UI_ACCENT, 90) : primary ? color(UI_ACCENT, 40) : color(255, 20));
+      stroke(primary || i == hover ? UI_ACCENT : color(255, 70));
       strokeWeight(primary ? 2 : 1);
       rect(r[0], r[1], r[2], r[3], 6);
       noStroke();
-      fill(255);
+      fill(UI_TEXT);
       textSize(15);
       text(EXIT_LABELS[i], r[0] + r[2] / 2, r[1] + r[3] / 2 - 1);
     }
@@ -970,7 +970,7 @@ class Editor {
     }
     endShape();
     for (Cell c : grid.cells.values()) {
-      if (c.type == BLOCK_DOT) drawBall(cellCenter(c), DOT_RADIUS, color(255, 200, 60));
+      if (c.type == BLOCK_DOT) drawBall(cellCenter(c), DOT_RADIUS, DOT_COLOR);
       if (c.type == BLOCK_SPIKE) drawPyramid(c.x, c.y, c.z, SPIKE_HEIGHT, 255);
       if (c.type == BLOCK_CANNON) drawCannonBarrel(c.x, c.y, c.z, c.dir, 0);
     }
@@ -1025,14 +1025,14 @@ class Editor {
     float a = v.toScreen(new PVector(x - 0.5, 0, z)).x, b = v.toScreen(new PVector(x + 0.5, 0, z)).x;
     float w = max(SCAN_MIN_WIDTH, abs(b - a));
     noStroke();
-    fill(255, 200, 60, 45);
+    fill(UI_ACCENT, 45);
     rect((a + b) / 2 - w / 2, 0, w, height);
   }
 
   // A translucent preview of a brush cell. Call in world space with the depth mask off.
   void drawGhost(int px, int py, int pz, PVector eye) {
     if (brush == BLOCK_DOT) {
-      drawBall(new PVector(px + 0.5, py + 0.5, pz + 0.5), DOT_RADIUS, color(255, 200, 60, 110));
+      drawBall(new PVector(px + 0.5, py + 0.5, pz + 0.5), DOT_RADIUS, color(DOT_COLOR, 110));
     } else if (brush == BLOCK_SPIKE) {
       drawPyramid(px, py, pz, SPIKE_HEIGHT, 110);
     } else {
@@ -1049,7 +1049,7 @@ class Editor {
   void drawOutline(Cell c, OrthoView v) {
     PVector eye = v.eye();
     noFill();
-    stroke(255, 200, 60);
+    stroke(UI_ACCENT);
     strokeWeight(2);
     for (int[] d : DIRS) {
       if (dirDot(d, eye) > 0.001) drawFaceOutline(c, d, v);
@@ -1096,7 +1096,7 @@ class Editor {
       stroke(255, a);
       strokeWeight(2);
       line(center.x, center.y, s.x, s.y);
-      fill(i == hover ? color(255, 200, 60, a) : color(255, a));
+      fill(i == hover ? color(UI_ACCENT, a) : color(255, a));
       circle(s.x, s.y, HANDLE_RADIUS * 2 * (i == hover ? 1.3 : 1));
     }
   }
@@ -1237,7 +1237,7 @@ class Editor {
 
     // bar background
     noStroke();
-    fill(0, 160);
+    fill(UI_PANEL, 215);
     rect(TB_X, TB_Y, toolbarWidth(), toolbarHeight(), 8);
 
     for (int i = 0; i < TOOLS.length; i++) {
@@ -1250,11 +1250,11 @@ class Editor {
       }
       boolean active = toolActive(id);
       noStroke();
-      fill(active ? color(255, 200, 60, 70) : i == hoverTool ? color(255, 40) : color(255, 12));
+      fill(active ? color(UI_ACCENT, 70) : i == hoverTool ? color(255, 40) : color(255, 12));
       rect(xs[i], by, TB_BUTTON, TB_BUTTON, 6);
       if (active) {
         noFill();
-        stroke(255, 200, 60);
+        stroke(UI_ACCENT);
         strokeWeight(2);
         rect(xs[i], by, TB_BUTTON, TB_BUTTON, 6);
       }
@@ -1278,7 +1278,7 @@ class Editor {
     if (millis() < messageUntil) {
       textSize(14);
       textAlign(LEFT, CENTER);
-      fill(255, 200, 60);
+      fill(UI_ACCENT);
       text(message, TB_X + toolbarWidth() + 12, TB_Y + toolbarHeight() / 2);
     }
   }
@@ -1288,9 +1288,9 @@ class Editor {
     textAlign(LEFT, TOP);
     float w = textWidth(tip) + 16;
     noStroke();
-    fill(0, 220);
+    fill(UI_PANEL, 245);
     rect(x, y, w, 24, 5);
-    fill(255);
+    fill(UI_TEXT);
     text(tip, x + 8, y + 5);
   }
 
@@ -1303,13 +1303,13 @@ class Editor {
   void drawHelp() {
     float[] r = helpRect();
     noStroke();
-    fill(0, 190);
+    fill(UI_PANEL, 230);
     rect(r[0], r[1], r[2], r[3], 8);
     textAlign(LEFT, TOP);
     textSize(13);
-    fill(255);
+    fill(UI_TEXT);
     for (int i = 0; i < HELP_LINES.length; i++) text(HELP_LINES[i], r[0] + 12, r[1] + 10 + i * 20);
-    fill(170);
+    fill(UI_MUTED);
     text(file + "   zoom " + nf(zoom, 1, 2) + "x", r[0] + 12, r[1] + 14 + HELP_LINES.length * 20);
   }
 
@@ -1324,7 +1324,7 @@ class Editor {
       drawCubeIcon(cx, cy, 12, blockShades(colorPanel.current()));  // in the brush colour
     } else if (id.equals("dot")) {
       noStroke();
-      fill(255, 200, 60);
+      fill(DOT_COLOR);
       circle(cx, cy, 14);
     } else if (id.equals("cannon")) {
       // the firing face seen head-on: the muzzle above the lip
@@ -1349,7 +1349,7 @@ class Editor {
       PImage img = icons.get("music");
       if (img == null) return;
       imageMode(CENTER);
-      if (track != null) tint(255, 200, 60);
+      if (track != null) tint(UI_ACCENT);
       else noTint();
       image(img, cx, cy, ICON_DRAW, ICON_DRAW);
       noTint();

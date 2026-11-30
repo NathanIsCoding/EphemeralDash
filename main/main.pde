@@ -115,7 +115,10 @@ void draw() {
   }
   updateMenuMusic();
 
-  background(20);
+  // the main menu (and settings opened from it) has no world behind it, so it gets
+  // the UI backdrop; play and the editor keep a near-black background
+  boolean menuOnly = state == MAIN_MENU || (state == SETTINGS && settingsMenu.returnState == MAIN_MENU);
+  background(menuOnly ? UI_BACKDROP : color(20));
   // Orthographic, so the side view stays perfectly flat. With the default camera
   // this also maps z = 0 straight to pixels, so the menus draw like plain 2D.
   // The huge near/far range keeps the whole level inside the depth range.
@@ -205,23 +208,23 @@ String formatTime(float s) {
 void drawTestBar() {
   boolean hover = overStopButton();
   noStroke();
-  fill(0, 170);
+  fill(UI_PANEL, 215);
   rect(TEST_BTN_X - 4, TEST_BTN_Y - 4, 360, TEST_BTN_H + 8, 8);
 
-  fill(hover ? color(255, 80, 80, 90) : color(255, 30));
-  stroke(hover ? color(255, 80, 80) : color(255, 80));
+  fill(hover ? color(UI_DANGER, 90) : color(255, 30));
+  stroke(hover ? UI_DANGER : color(255, 80));
   strokeWeight(1);
   rect(TEST_BTN_X, TEST_BTN_Y, TEST_BTN_W, TEST_BTN_H, 6);
   noStroke();
   editor.drawIcon("stop", TEST_BTN_X + 20, TEST_BTN_Y + TEST_BTN_H / 2);
-  fill(255);
+  fill(UI_TEXT);
   textAlign(LEFT, CENTER);
   textSize(16);
   text("Stop", TEST_BTN_X + 36, TEST_BTN_Y + TEST_BTN_H / 2 - 1);
 
-  fill(255, 200, 60);
+  fill(UI_ACCENT);
   text(formatTime(level.clock), TEST_BTN_X + TEST_BTN_W + 16, TEST_BTN_Y + TEST_BTN_H / 2 - 1);
-  fill(170);
+  fill(UI_MUTED);
   text("x " + nf(player.pos.x, 1, 1) + "   Esc to stop", TEST_BTN_X + TEST_BTN_W + 100, TEST_BTN_Y + TEST_BTN_H / 2 - 1);
 }
 

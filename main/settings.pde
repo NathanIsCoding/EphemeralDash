@@ -268,7 +268,7 @@ class SettingsMenu {
     noStroke();
     fill(0, MENU_DIM);
     rect(0, 0, width, height);
-    fill(MM_PANEL);
+    fill(UI_PANEL);
     rect(width / 2 - panelWidth() / 2, 0, panelWidth(), height);
 
     if (!listening && !dragging && (mouseX != pmouseX || mouseY != pmouseY)) {
@@ -277,13 +277,13 @@ class SettingsMenu {
     }
 
     textAlign(CENTER, CENTER);
-    fill(255);
+    fill(UI_TEXT);
     textSize(56);
     text("SETTINGS", width / 2, height * 0.12);
 
     textAlign(LEFT, CENTER);
     textSize(18);
-    fill(MM_MUTED);
+    fill(UI_MUTED);
     text("AUDIO", rowLeft(), headingY(SR_VOLUME));
     text("KEYBINDS", rowLeft(), headingY(SR_FIRST_KEY));
 
@@ -314,7 +314,7 @@ class SettingsMenu {
 
     textAlign(CENTER, CENTER);
     textSize(16);
-    fill(MM_MUTED);
+    fill(UI_MUTED);
     String hint;
     if (listening) hint = "Press the new key, or Esc to cancel";
     else if (selected == SR_VOLUME) hint = "A/D or Left/Right to adjust, or drag the slider. Esc to go back";
@@ -326,12 +326,14 @@ class SettingsMenu {
   void drawVolumeSlider(float y, boolean on) {
     float x0 = sliderX(), kx = x0 + musicVolume * SLIDER_W;
     strokeWeight(6);
-    stroke(on ? color(MM_TEXT_ON, 60) : color(255, 50));
+    stroke(on ? color(UI_TEXT_ON, 60) : color(255, 50));
     line(x0, y, x0 + SLIDER_W, y);
-    stroke(on ? MM_TEXT_ON : MM_ACCENT);
+    stroke(on ? UI_TEXT_ON : UI_ACCENT);
     if (musicVolume > 0) line(x0, y, kx, y);
+    // P3D draws a batch's lines after its fills, so without this the line would cover the knob
+    flush();
     noStroke();
-    fill(on ? MM_TEXT_ON : MM_TEXT);
+    fill(on ? UI_TEXT_ON : UI_TEXT);
     circle(kx, y, dragging ? 22 : 18);
 
     textAlign(LEFT, CENTER);

@@ -1,21 +1,29 @@
-// Shared menu style, set by the main menu: dark panels, flat grey buttons, and the
-// highlighted button filled with the accent colour (dark text on it).
+// Shared UI palette, used by the menus and the editor: graphite panels, near-black
+// buttons, pearl text, and highlights in an iridescent lilac (dark text on it) that
+// shifts to cyan while dragged. A pearl-and-black look with a holographic sheen.
+// Palette: #0D0D12 black, #26252E graphite, #F3F1F6 pearl, #B79CFF lilac, #7FD8E8 cyan.
+final color UI_PANEL = #26252E, UI_ACCENT = #B79CFF;
+final color UI_BTN = #0D0D12;
+final color UI_BACKDROP = #0D0D12;                    // behind the main menu's visualizer
+final color UI_TEXT = #F3F1F6, UI_TEXT_ON = #0D0D12;  // text, normal and on the accent
+final color UI_ACCENT_HOT = #7FD8E8;                  // under the mouse while dragging
+final color UI_MUTED = #A9A6B4;                       // the pearl dimmed: headings, hints, secondary text
+final color UI_DANGER = #FF5C8A;                      // hot pink-red, for "You Died" and deleting
+
+// Menu layout
 final float MM_BTN_H = 58, MM_BTN_GAP = 16;  // button height and spacing, pixels
 final float MM_BTN_GROW = 24;                // extra width of the highlighted button
-final color MM_PANEL = #26262B, MM_BTN = #3A3A41, MM_ACCENT = #FFC83C;
-final color MM_TEXT = #E1E1E1, MM_TEXT_ON = #1E1E1E;  // button text, normal and highlighted
-final color MM_MUTED = #9A9AA2;                       // headings and hints
 final float MENU_DIM = 120;  // how much the world behind a menu is darkened (0..255)
 
 // A flat button-shaped bar; the caller draws its contents
 void drawMenuBar(float x, float y, float w, float h, boolean on) {
   noStroke();
-  fill(on ? MM_ACCENT : MM_BTN);
+  fill(on ? UI_ACCENT : UI_BTN);
   rect(x, y, w, h, 4);
 }
 
 color menuTextColor(boolean on) {
-  return on ? MM_TEXT_ON : MM_TEXT;
+  return on ? UI_TEXT_ON : UI_TEXT;
 }
 
 // A vertical list of options navigated with W/S or the arrow keys, Enter to choose.
@@ -25,7 +33,7 @@ class Menu {
   String title;
   String[] items;
   int selected = 0;
-  color titleColor = #FFFFFF;
+  color titleColor = UI_TEXT;
 
   Menu(String title, String[] items) {
     this.title = title;
@@ -99,7 +107,7 @@ class Menu {
     drawBackdrop(pw);
 
     noStroke();
-    fill(MM_PANEL);
+    fill(UI_PANEL);
     rect(0, 0, pw, height);
 
     textAlign(CENTER, CENTER);
@@ -149,7 +157,7 @@ class WinMenu extends Menu {
 class DeathMenu extends Menu {
   DeathMenu() {
     super("You Died", new String[] { "Retry", "Level Select" });
-    titleColor = #FF5050;
+    titleColor = UI_DANGER;
   }
 
   // A play-test from the editor goes back there instead of to the level select
@@ -353,11 +361,11 @@ class LevelSelect {
     // as its buttons (accent when highlighted), and levels that cannot be chosen
     // drawn faintly
     noStroke();
-    fill(MM_PANEL);
+    fill(UI_PANEL);
     rect(0, 0, width, height);
 
     textAlign(CENTER, CENTER);
-    fill(255);
+    fill(UI_TEXT);
     textSize(56);
     text(editMode ? "EDIT LEVEL" : "SELECT LEVEL", width / 2, height * 0.25);
     drawBack();
@@ -374,9 +382,9 @@ class LevelSelect {
         drawMenuBar(x, y, LS_BOX, LS_BOX, on);
         fill(menuTextColor(on));
       } else {
-        fill(MM_BTN, 90);
+        fill(UI_BTN, 90);
         rect(x, y, LS_BOX, LS_BOX, 4);
-        fill(MM_TEXT, 45);
+        fill(UI_TEXT, 45);
       }
       textSize(56);
       text(isAddBox(i) ? "+" : str(i + 1), x + LS_BOX / 2, y + LS_BOX / 2 - 6);
@@ -386,17 +394,17 @@ class LevelSelect {
     textSize(40);
     for (int dir = -1; dir <= 1; dir += 2) {
       if (!hasPage(dir)) continue;
-      fill(overArrow(dir) ? MM_ACCENT : MM_TEXT);
+      fill(overArrow(dir) ? UI_ACCENT : UI_TEXT);
       text(dir < 0 ? "<" : ">", arrowX(dir), boxY() + LS_BOX / 2 - 4);
     }
     if (pageCount() > 1) {
       textSize(16);
-      fill(MM_MUTED);
+      fill(UI_MUTED);
       text((page() + 1) + " / " + pageCount(), width / 2, boxY() + LS_BOX + 30);
     }
 
     textSize(16);
-    fill(MM_MUTED);
+    fill(UI_MUTED);
     String action = editMode ? "edit" : "play";
     text("A/D or arrows to choose, Enter or click to " + action + ", Esc to go back", width / 2, height * 0.75);
   }
