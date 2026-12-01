@@ -15,7 +15,7 @@ final String[] MUSIC_EXTENSIONS = { ".mp3", ".wav" };
 
 // Menu music (in data/music) and the sound played on reaching the goal (in data/sfx)
 final String MENU_TRACK = "Silver Scrapes [NCS Release].mp3";
-final String WIN_SFX = "freesound_community-badass-victory-85546.mp3";
+final String WIN_SFX = "mixkit-quick-win-video-game-notification-269.wav";
 
 // The menu track plays on the main menu, the level select and the settings opened
 // from the main menu. Elsewhere it is paused, and carries on where it was when the
