@@ -171,7 +171,7 @@ class DeathMenu extends Menu {
 // visualizer filling the rest of the screen to its right.
 class MainMenu extends Menu {
   MainMenu() {
-    super("Ephemeral Dash", new String[] { "Play", "Settings", "Level Creator", "Quit" });
+    super("Isoshift", new String[] { "Play", "Settings", "Level Creator", "Quit" });
   }
 
   void drawBackdrop(float pw) {
@@ -181,10 +181,8 @@ class MainMenu extends Menu {
   // one word per line
   void drawTitle(float pw, float cx) {
     fill(titleColor);
-    textSize(min(64, pw / 6.5));
-    text("EPHEMERAL", cx, height * 0.17);
     textSize(min(84, pw / 4.5));
-    text("DASH", cx, height * 0.17 + min(80, pw / 5));
+    text("ISOSHIFT", cx, height * 0.17 + min(80, pw / 5));
   }
 }
 
